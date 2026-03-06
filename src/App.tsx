@@ -14,26 +14,29 @@ function App() {
   const [inputValue, setInputValue] = useState("");
   const socketRef = useRef<WebSocket | null>(null);
 
-
-  useEffect(() => {
-  let isMounted = true; // Track if this specific effect is still active
+useEffect(() => {
+  let isCurrent = true; // Flag to track this specific effect instance
+  
   const socket = new WebSocket("ws://127.0.0.1:8000/ws/123");
   socketRef.current = socket;
 
   socket.onopen = () => {
-    if (isMounted) setStatus('connected');
+    // Only update state if this is the active connection
+    if (isCurrent) setStatus('connected');
   };
 
-  socket.onclose = () => {
-    if (isMounted) setStatus('disconnected');
+  socket.onclose = (event) => {
+    // If it's the active connection, mark as disconnected
+    if (isCurrent) setStatus('disconnected');
+    console.log("Socket closed:", event.reason);
   };
 
-  socket.onerror = (e) => {
-    if (isMounted) console.error("WS Error:", e);
+  socket.onmessage = (event) => {
+    if (isCurrent) setMessages((prev) => [...prev, event.data]);
   };
 
   return () => {
-    isMounted = false; // Mark this as dead
+    isCurrent = false; // "Kill" this instance's ability to update state
     socket.close();
   };
 }, []);
